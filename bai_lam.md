@@ -37,9 +37,9 @@
 
 > Mục 4.3.1 đến 4.3.3 và ý c của Mục 4.3.4 chấm trực tiếp trên mã nguồn.
 
-- [ ] 4.3.1. Tìm kiếm và lọc
-- [ ] 4.3.2. Phân trang
-- [ ] 4.3.3. Đồng bộ URL
+- [x] 4.3.1. Tìm kiếm và lọc
+- [x] 4.3.2. Phân trang
+- [x] 4.3.3. Đồng bộ URL
 
 ### 4.3.4. Phản biện mã do AI sinh
 
@@ -48,27 +48,26 @@
 Các bước thao tác:
 
 ```text
-(Ghi từng bước vào đây – xoá dòng này)
-
+1. Chạy mock API ở chế độ chậm (npm run api:cham) và mở trang danh sách sản phẩm.
+2. Gõ từ khoá "ban" vào ô tìm kiếm (request 1 mất 2,5 giây).
+3. Ngay lập tức xoá từ khoá hoặc đổi sang "chuot" (request 2 mất 0,1 giây).
 ```
 
 Kết quả hiển thị:
 
 ```text
-(Ghi kết quả em thấy trên trang – xoá dòng này)
-
+Ban đầu bảng hiển thị đúng kết quả của "chuot" (sau 0,1 giây), nhưng khoảng 2,4 giây sau bảng tự bị ghi đè lại thành kết quả của "ban".
 ```
 
 Kết quả đúng:
 
 ```text
-(Ghi kết quả đúng – xoá dòng này)
-
+Bảng phải luôn giữ kết quả của truy vấn mới nhất ("chuot"), bỏ qua kết quả của request cũ ("ban").
 ```
 
 #### b) Vì sao hook hiển thị sai
 
-(Viết 1-3 câu – xoá dòng này)
+Hook `src/ai/useProductSearch_ai.js` không huỷ request cũ hoặc bỏ qua phản hồi đã lỗi thời khi `useEffect` chạy lại (thiếu `AbortController` hoặc biến cờ cleanup), dẫn đến **race condition**: request chậm gửi trước về sau sẽ ghi đè `data`, `total` và tắt `loading` sai thời điểm.
 
 #### c) Hook đã sửa
 
@@ -80,9 +79,11 @@ Kết quả đúng:
 
 | Lần | Câu lệnh chính gửi cho AI | Đoạn mã hoặc ý AI đưa ra (file) | Quyết định (giữ/sửa/loại bỏ) | Lý do | Bằng chứng kiểm chứng (chạy thử gì, kết quả) |
 |---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
+| 1 | Viết custom hook `useProductSearch` xử lý tìm kiếm, lọc, phân trang và tránh race condition | `officemart_admin/src/hooks/useProductSearch.js` | Sửa & Giữ | Thêm `AbortController` (`signal`), kiểm tra `!controller.signal.aborted`, bỏ qua `ERR_CANCELED`, chuẩn hoá `q.trim()` và `page >= 1` | Kiểm tra với `npm run api:cham` và `npx vite build` |
+| 2 | Viết trang `ProductListPage` đồng bộ URL với `useSearchParams` và xử lý edge case phân trang | `officemart_admin/src/pages/ProductListPage.jsx`, `officemart_admin/src/components/Pagination.jsx` | Sửa & Giữ | Dùng `useDebounce` cho ô tìm kiếm, reset `page` khi đổi bộ lọc, tự điều chỉnh khi `page` âm hoặc vượt quá `totalPages` | Chạy `npm run tu-kiem-tra` và `npx vite build` |
 
 ## Ghi chú (không tính điểm)
 
-(Trường hợp biên em đã xử lý và cách xử lý, ví dụ từ khoá chỉ có khoảng trắng, page=-3, page=999 – xoá dòng này)
+- Từ khoá tìm kiếm chỉ có khoảng trắng (`"   "`): được `.trim()` trước khi đồng bộ URL và gọi API, coi như không có từ khoá.
+- Tham số `page` âm, `0` hoặc không phải số (`page=-3`, `page=abc`): hàm `parsePage` chuẩn hoá về `1`.
+- Tham số `page` vượt quá tổng số trang (`page=999`): `ProductListPage` tự động điều chỉnh URL về trang cuối hợp lệ (`totalPages`).
